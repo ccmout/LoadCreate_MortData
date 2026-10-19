@@ -21,19 +21,19 @@ year_EUR_ub <- 2024 # Let op! Het laatste jaar in de data wordt: year_EUR_ub-1
 # myUrl <- "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/DEMO_PJAN?references=children"
 # myUrl <- "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/codelist/ESTAT/DEMO_PJAN"
 
-tabel_code <- "DEMO_MAGER"
+tabel_code <- "DEMO_MAGER" # deaths by year of birth and sex
 eurostat_data <- get_eurostat(id = tabel_code, time_format = "num", cache = FALSE)
 stats_C <- eurostat_data %>%
   filter(TIME_PERIOD >= year_EUR_lb, TIME_PERIOD <= year_EUR_ub, geo %in% land_list)
 stats_C_FRFX <- eurostat_data %>% 
   filter(TIME_PERIOD == year_EUR_FRFX, geo %in% c('FR', 'FX'))
-tabel_code <- "DEMO_MAGEC"
+tabel_code <- "DEMO_MAGEC" # sterftecijfers per individueel leeftijdsjaar (single year of age), geslacht en land
 eurostat_data <- get_eurostat(id = tabel_code, time_format = "num", cache = FALSE)
 stats_D <- eurostat_data %>%
   filter(TIME_PERIOD >= year_EUR_lb, TIME_PERIOD <= year_EUR_ub, geo %in% land_list)
 stats_D_FRFX <- eurostat_data %>% 
   filter(TIME_PERIOD == year_EUR_FRFX, geo %in% c('FR', 'FX'))
-tabel_code <- "DEMO_PJAN"
+tabel_code <- "DEMO_PJAN" # population on 1 January by age and sex
 eurostat_data <- get_eurostat(id = tabel_code, time_format = "num", cache = FALSE)
 stats_P <- eurostat_data %>%
   filter(TIME_PERIOD >= year_EUR_lb, TIME_PERIOD <= year_EUR_ub, geo %in% land_list)
@@ -83,9 +83,9 @@ stats_C <- rename(stats_C, Age = age, Year = TIME_PERIOD, Female = F, Male = M, 
 stats_C <- relocate(stats_C, Year, .before = Age)
 stats_C <- stats_C %>% arrange(geo, Year, Age)
 stats_C <- stats_C %>% group_by(geo, Year) %>%
-  mutate(F_exposure = (Female - lead(Female, 1))/2,
-         M_exposure = (Male - lead(Male, 1))/2,
-         T_exposure = (Total - lead(Total, 1))/2)
+  mutate(F_exposure = (Female - lead(Female, 1, default = 0))/2,
+         M_exposure = (Male - lead(Male, 1, default = 0))/2,
+         T_exposure = (Total - lead(Total, 1, default = 0))/2)
 stats_C$F_exposure[stats_C$Age == 0] <- stats_C$Female[stats_C$Age == 0] - stats_C$Female[stats_C$Age == 1]/2
 stats_C$M_exposure[stats_C$Age == 0] <- stats_C$Male[stats_C$Age == 0] - stats_C$Male[stats_C$Age == 1]/2
 stats_C$T_exposure[stats_C$Age == 0] <- stats_C$Total[stats_C$Age == 0] - stats_C$Total[stats_C$Age == 1]/2
@@ -145,9 +145,9 @@ stats_P <- rename(stats_P, Age = age, Year = TIME_PERIOD, Female = F, Male = M, 
 stats_P <- relocate(stats_P, Year, .before = Age)
 stats_P <- stats_P %>% arrange(geo, Age, Year)
 stats_P <- stats_P %>% group_by(geo, Age) %>%
-  mutate(F_exposure = (Female + lead(Female, 1))/2, 
-         M_exposure = (Male + lead(Male, 1))/2, 
-         T_exposure = (Total + lead(Total, 1))/2)
+  mutate(F_exposure = (Female + lead(Female, 1, default = 0))/2, 
+         M_exposure = (Male + lead(Male, 1, default = 0))/2, 
+         T_exposure = (Total + lead(Total, 1, default = 0))/2)
 
 stats_P <- stats_P %>% inner_join(stats_C, by = c("geo", "Year", "Age"), suffix = c("_P", "_C"))
 stats_P$F_exposure <- stats_P$F_exposure_P + stats_P$F_exposure_C/6
