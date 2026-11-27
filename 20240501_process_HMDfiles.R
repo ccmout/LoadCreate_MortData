@@ -77,7 +77,7 @@ if(switch_merge_CBS_HMD) {
   dir_output <- here("output")
   dir_output_HMD <- here("output_HMD")
   dir_data_CBS <- here("output_CBS") # C:/Users/cmout/OneDrive - Goudse/Documenten/AG-AI/Prognosetafel/AG2024/Data/EU21NL22/2024-05 C43/Output_CBS"
-  
+
   for (datafile in c("Deaths", "Exposures")) {
     file_HMD <- file.path(dir_output_HMD, paste0(datafile, "_NL_HMD", ".txt"))
     temp_HMD <- readr::read_table(file_HMD, col_names = TRUE)

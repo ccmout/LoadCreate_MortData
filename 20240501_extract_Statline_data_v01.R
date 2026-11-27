@@ -7,7 +7,8 @@ library(cbsodataR)
 
 # rm(list = ls())
 dir_output <- here("output_CBS") # file.path("C:/Users/cmout/OneDrive - Goudse/Documenten/AG-AI/Prognosetafel/AG2024/Data/EU21NL22/2024-05 C43/Output_CBS")
-year_CBS_lb <- 1995
+# year_CBS_lb <- 1995 # een eerdere lowerbound vraagt code aanpassing, omdat dan sterfte voor 100 jaar en ouder als NA is opgenomen in de CBS data
+year_CBS_lb <- 2022
 year_CBS_ub <- 2024
 
 get_odata <- function(targetUrl) {
@@ -35,14 +36,28 @@ get_odata <- function(targetUrl) {
 # head(data)
 data <- cbs_get_data("37168")
 data <- cbs_add_label_columns(data)
-df_death <- 
-  data %>% select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, OverledenenLeeftijdBijOverlijden_1) %>% 
-    filter(BurgerlijkeStaat_label == "Totaal burgerlijke staat", Leeftijd %in% c(10010:19905, 22300), Perioden_label %in% c(year_CBS_lb:year_CBS_ub))
+
+cbs_codes <- c(10010, seq(10100, 19900, by = 100), 19901:19905, 22300)
+df_death <- data %>% 
+  select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, OverledenenLeeftijdBijOverlijden_1) %>%
+  filter(
+    BurgerlijkeStaat_label == "Totaal burgerlijke staat",
+    as.integer(Leeftijd) %in% cbs_codes,
+    Perioden_label %in% c(year_CBS_lb:year_CBS_ub)
+  )
+# df_death <- 
+#   data %>% select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, OverledenenLeeftijdBijOverlijden_1) %>% 
+#   filter(BurgerlijkeStaat_label == "Totaal burgerlijke staat", Leeftijd %in% c(10010:19905, 22300), Perioden_label %in% c(year_CBS_lb:year_CBS_ub))
 df_death$Geslacht_label <- ifelse(df_death$Geslacht_label == "Mannen", "Male", ifelse(df_death$Geslacht_label == "Vrouwen", "Female", "Total"))
 df_death$Leeftijd <- ifelse(df_death$Leeftijd == 22300, 105, 
-                            ifelse(df_death$Leeftijd == 10010, 0,
-                                   (as.integer(df_death$Leeftijd) - 10000) %/% 100 + as.integer(df_death$Leeftijd) %% 100))
+                          ifelse(df_death$Leeftijd == 10010, 0,
+                                 ifelse(as.integer(df_death$Leeftijd) %in% 19901:19905, as.integer(df_death$Leeftijd) - 19900 + 99,
+                                        (as.integer(df_death$Leeftijd) - 10000) %/% 100)))
+# df_death$Leeftijd <- ifelse(df_death$Leeftijd == 22300, 105, 
+#                             ifelse(df_death$Leeftijd == 10010, 0,
+#                                    (as.integer(df_death$Leeftijd) - 10000) %/% 100 + as.integer(df_death$Leeftijd) %% 100))
 df_death$BurgerlijkeStaat_label <- NULL
+
 # df_death <- data %>% select(-c(1, 3, 5)) %>% filter(BurgerlijkeStaat == "T001019")
 # df_death <- df_death %>% filter(Leeftijd %in% c(10010:19905, 22300))
 # df_death <- df_death %>% filter(Perioden %in% paste0(c(year_CBS_lb:year_CBS_ub), "JJ00"))
@@ -83,13 +98,22 @@ data <- cbs_add_label_columns(data)
 # data <- get_odata(targetUrl)
 # head(data)
 
-df_exp <- 
-  data %>% select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, Bevolking_1) %>% 
-  filter(BurgerlijkeStaat_label == "Totaal burgerlijke staat", Leeftijd %in% c(10010:19905, 22300), Perioden_label %in% c(year_CBS_lb:year_CBS_ub))
+cbs_codes <- c(10010, seq(10100, 19900, by = 100), 19901:19904, 22300)
+df_exp <- data %>% 
+  select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, Bevolking_1) %>%
+  filter(
+    BurgerlijkeStaat_label == "Totaal burgerlijke staat",
+    as.integer(Leeftijd) %in% cbs_codes,
+    Perioden_label %in% c(year_CBS_lb:year_CBS_ub)
+  )
+# df_exp <- 
+#   data %>% select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, Bevolking_1) %>% 
+#   filter(BurgerlijkeStaat_label == "Totaal burgerlijke staat", Leeftijd %in% c(10010:19905, 22300), Perioden_label %in% c(year_CBS_lb:year_CBS_ub))
 df_exp$Geslacht_label <- ifelse(df_exp$Geslacht_label == "Mannen", "Male", ifelse(df_exp$Geslacht_label == "Vrouwen", "Female", "Total"))
 df_exp$Leeftijd <- ifelse(df_exp$Leeftijd == 22300, 105, 
                             ifelse(df_exp$Leeftijd == 10010, 0,
-                                   (as.integer(df_exp$Leeftijd) - 10000) %/% 100 + as.integer(df_exp$Leeftijd) %% 100))
+                                   ifelse(as.integer(df_exp$Leeftijd) %in% 19901:19905, as.integer(df_exp$Leeftijd) - 19900 + 99,
+                                          (as.integer(df_exp$Leeftijd) - 10000) %/% 100)))
 df_exp$BurgerlijkeStaat_label <- NULL
 
 # df_exp <- data %>% select(-c(1, 2, 3, 5)) %>% filter(BurgerlijkeStaat == "T001019")
@@ -108,6 +132,7 @@ df_exp$Leeftijd <- NULL
 df_exp$Year <- df_exp$Perioden_label
 df_exp$Perioden_label <- NULL
 df_exp <- pivot_wider(df_exp, names_from = Geslacht_label, values_from = Bevolking_1)
+# df_exp <- pivot_wider(df_exp, names_from = Geslacht_label, values_from = Bevolking_1)
 df_exp <- df_exp %>% arrange(Age, Year)
 df_exp <- df_exp %>%
   mutate(F_exposure = (Female + lead(Female, 1, default = 0))/2, 
