@@ -98,7 +98,7 @@ data <- cbs_add_label_columns(data)
 # data <- get_odata(targetUrl)
 # head(data)
 
-cbs_codes <- c(10010, seq(10100, 19900, by = 100), 19901:19904, 22300)
+cbs_codes <- c(10010, seq(10100, 19900, by = 100), 19901:19905, 22300)
 df_exp <- data %>% 
   select(Geslacht_label, Leeftijd, BurgerlijkeStaat_label, Perioden_label, Bevolking_1) %>%
   filter(
